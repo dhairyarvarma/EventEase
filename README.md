@@ -43,14 +43,9 @@ EventEase/
 
 ## How Microsoft Copilot Assisted in Each Development Step
 
-1. **Step 1 — Generating Foundational Blazor Components (Activity 1):**
-   Microsoft Copilot accelerated scaffolding of the `EventItem` model and the reusable `EventCard.razor` component. It generated clean Razor markup with two-way data binding (`@bind` and `EventCallback<EventItem>`), allowing live inline updates to event names, dates, and locations while keeping parent state synchronized.
-
-2. **Step 2 — Debugging Routing & Optimizing Performance (Activity 2):**
-   Copilot helped identify edge cases in routing and rendering—specifically adding `:int` route constraints to `/events/{Id:int}` and `/register/{EventId:int}`, building a custom `<NotFound>` handler in `App.razor`, and adding null-safety checks when an unknown event ID is requested. For performance, Copilot suggested replacing standard `foreach` rendering with Blazor's `<Virtualize>` component and `@key` attributes, plus adding inline validation to reject blank inputs before state updates.
-
-3. **Step 3 — Implementing Advanced Features (Activity 3):**
-   Copilot assisted in designing `RegistrationModel` with `System.ComponentModel.DataAnnotations` attributes (`[Required]`, `[EmailAddress]`, `[Range]`, `[StringLength]`) and wiring up `<EditForm>` validation feedback in `Register.razor`. It also helped architect `UserSessionService` using event-driven state notifications (`OnSessionChanged` + `IDisposable` cleanup) so session state persists across navigation, and generated the interactive `Attendance.razor` dashboard with event filtering, live attendance rate calculations, and one-click check-in toggles.
+- **Step 1 — Foundational components:** Copilot helped scaffold the event model and reusable event card, including inline editing and two-way binding.
+- **Step 2 — Routing and performance:** Copilot helped refine parameterized routes, missing-event handling, list virtualization, and input validation.
+- **Step 3 — Advanced features:** Copilot helped implement registration validation, reactive session state, and the attendance tracker.
 
 ## Running Locally
 
