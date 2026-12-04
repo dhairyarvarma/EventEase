@@ -58,4 +58,3 @@ EventEase/
 dotnet restore
 dotnet run
 ```
-

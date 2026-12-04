@@ -1,0 +1,112 @@
+@page "/attendance"
+@implements IDisposable
+@inject EventService EventService
+
+<PageTitle>Attendance Tracker - EventEase</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Attendance Tracker</h1>
+        <p class="subtitle">Monitor registrations, check attendees in or out, and track live turnout across events.</p>
+    </div>
+
+    <select class="form-input filter-select" @bind="_selectedEventId" aria-label="Filter attendance by event">
+        <option value="0">All Events</option>
+        @foreach (var ev in EventService.GetEvents())
+        {
+            <option value="@ev.Id">@ev.Name</option>
+        }
+    </select>
+</div>
+
+<section class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-value">@DisplayedRegistrations.Count</span>
+        <span class="stat-label">Registrations</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">@TotalSeats</span>
+        <span class="stat-label">Reserved Seats</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">@CheckedInSeats (@AttendancePercent%)</span>
+        <span class="stat-label">Checked In</span>
+    </div>
+</section>
+
+@if (!DisplayedRegistrations.Any())
+{
+    <div class="empty-state">
+        <p>No registrations recorded for this selection yet.</p>
+        <a class="btn btn-primary btn-sm" href="/events">Register for an Event</a>
+    </div>
+}
+else
+{
+    <div class="table-wrap">
+        <table class="attendance-table">
+            <thead>
+                <tr>
+                    <th>Attendee</th>
+                    <th>Email</th>
+                    <th>Event</th>
+                    <th>Tickets</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var reg in DisplayedRegistrations)
+                {
+                    var evName = EventService.GetEventById(reg.EventId)?.Name ?? "Unknown Event";
+                    <tr @key="reg.Id">
+                        <td>@reg.FullName</td>
+                        <td>@reg.Email</td>
+                        <td>@evName</td>
+                        <td>@reg.TicketCount</td>
+                        <td>
+                            <span class="status-badge @(reg.IsCheckedIn ? "registered" : "pending")">
+                                @(reg.IsCheckedIn ? "Checked In" : "Pending")
+                            </span>
+                        </td>
+                        <td>
+                            <button
+                                type="button"
+                                class="btn btn-sm @(reg.IsCheckedIn ? "btn-outline" : "btn-primary")"
+                                @onclick="() => EventService.ToggleCheckIn(reg.Id)">
+                                @(reg.IsCheckedIn ? "Undo Check-In" : "Check In")
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private int _selectedEventId;
+
+    private IReadOnlyList<RegistrationModel> DisplayedRegistrations =>
+        _selectedEventId == 0
+            ? EventService.GetRegistrations()
+            : EventService.GetRegistrations(_selectedEventId);
+
+    private int TotalSeats => DisplayedRegistrations.Sum(r => r.TicketCount);
+
+    private int CheckedInSeats => DisplayedRegistrations.Where(r => r.IsCheckedIn).Sum(r => r.TicketCount);
+
+    private int AttendancePercent => TotalSeats == 0 ? 0 : (int)Math.Round((double)CheckedInSeats / TotalSeats * 100);
+
+    protected override void OnInitialized()
+    {
+        EventService.OnDataChanged += Refresh;
+    }
+
+    private void Refresh() => StateHasChanged();
+
+    public void Dispose()
+    {
+        EventService.OnDataChanged -= Refresh;
+    }
+}

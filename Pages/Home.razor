@@ -1,0 +1,31 @@
+@page "/"
+@inject EventService EventService
+
+<PageTitle>EventEase - Home</PageTitle>
+
+<section class="hero">
+    <h1>Plan, Register, and Track Events Effortlessly</h1>
+    <p>
+        EventEase helps teams browse corporate and social events, edit details with live two-way binding,
+        register attendees with validation, and monitor real-time attendance.
+    </p>
+    <div class="hero-actions">
+        <a class="btn btn-primary" href="/events">Explore Events</a>
+        <a class="btn btn-outline" href="/attendance">Open Attendance Tracker</a>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <div class="stat-card">
+        <span class="stat-value">@EventService.GetEvents().Count</span>
+        <span class="stat-label">Active Events</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">@EventService.GetRegistrations().Sum(r => r.TicketCount)</span>
+        <span class="stat-label">Total Seats Reserved</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-value">@EventService.GetRegistrations().Where(r => r.IsCheckedIn).Sum(r => r.TicketCount)</span>
+        <span class="stat-label">Checked-In Attendees</span>
+    </div>
+</section>

@@ -1,0 +1,106 @@
+@page "/register/{EventId:int}"
+@inject EventService EventService
+@inject UserSessionService SessionService
+@inject NavigationManager Navigation
+
+<PageTitle>Register - EventEase</PageTitle>
+
+@if (_targetEvent is null)
+{
+    <div class="not-found-card">
+        <h1>Cannot Register: Event Not Found</h1>
+        <p>No event matches ID <strong>@EventId</strong>.</p>
+        <a class="btn btn-primary" href="/events">Return to Events</a>
+    </div>
+}
+else
+{
+    <div class="form-card">
+        <h1>Register for @_targetEvent.Name</h1>
+        <p class="subtitle">
+            @_targetEvent.Date.ToString("MMMM dd, yyyy") &bull; @_targetEvent.Location
+        </p>
+
+        @if (!string.IsNullOrEmpty(_statusMessage))
+        {
+            <div class="alert @(_isSuccess ? "alert-success" : "alert-error")" role="status">
+                @_statusMessage
+            </div>
+        }
+
+        <EditForm Model="@_registration" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary class="validation-summary" />
+
+            <div class="form-group">
+                <label for="fullName">Full Name</label>
+                <InputText id="fullName" class="form-input" @bind-Value="_registration.FullName" placeholder="Jane Doe" />
+                <ValidationMessage For="@(() => _registration.FullName)" />
+            </div>
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <InputText id="email" type="email" class="form-input" @bind-Value="_registration.Email" placeholder="jane@example.com" />
+                <ValidationMessage For="@(() => _registration.Email)" />
+            </div>
+
+            <div class="form-group">
+                <label for="tickets">Number of Tickets (1-10)</label>
+                <InputNumber id="tickets" class="form-input" @bind-Value="_registration.TicketCount" />
+                <ValidationMessage For="@(() => _registration.TicketCount)" />
+            </div>
+
+            <div class="form-group">
+                <label for="notes">Special Requests / Notes (Optional)</label>
+                <InputTextArea id="notes" class="form-input" rows="3" @bind-Value="_registration.Notes" placeholder="Dietary preferences, accessibility needs..." />
+                <ValidationMessage For="@(() => _registration.Notes)" />
+            </div>
+
+            <div class="card-actions">
+                <button type="submit" class="btn btn-primary">Confirm Registration</button>
+                <a class="btn btn-outline" href="@($"/events/{_targetEvent.Id}")">Cancel</a>
+            </div>
+        </EditForm>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int EventId { get; set; }
+
+    private EventItem? _targetEvent;
+    private RegistrationModel _registration = new();
+    private string _statusMessage = string.Empty;
+    private bool _isSuccess;
+
+    protected override void OnParametersSet()
+    {
+        _targetEvent = EventService.GetEventById(EventId);
+        _registration = new RegistrationModel
+        {
+            EventId = EventId,
+            FullName = SessionService.UserName ?? string.Empty,
+            Email = SessionService.UserEmail ?? string.Empty,
+            TicketCount = 1
+        };
+    }
+
+    private void HandleValidSubmit()
+    {
+        var result = EventService.RegisterAttendee(_registration);
+        _isSuccess = result.Success;
+        _statusMessage = result.Message;
+
+        if (result.Success)
+        {
+            SessionService.StartOrUpdateSession(_registration.FullName, _registration.Email, _registration.EventId);
+            _registration = new RegistrationModel
+            {
+                EventId = EventId,
+                FullName = SessionService.UserName ?? string.Empty,
+                Email = SessionService.UserEmail ?? string.Empty,
+                TicketCount = 1
+            };
+        }
+    }
+}

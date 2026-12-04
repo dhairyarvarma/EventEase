@@ -1,0 +1,53 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject UserSessionService SessionService
+
+<div class="app-shell">
+    <header class="top-nav">
+        <div class="container nav-inner">
+            <a class="brand" href="/">Event<span>Ease</span></a>
+
+            <nav class="nav-links" aria-label="Primary Navigation">
+                <NavLink href="/" Match="NavLinkMatch.All">Home</NavLink>
+                <NavLink href="/events">Events</NavLink>
+                <NavLink href="/attendance">Attendance Tracker</NavLink>
+            </nav>
+
+            <div class="session-pill">
+                @if (SessionService.IsActive)
+                {
+                    <span>@SessionService.UserName (@SessionService.RegisteredEventIds.Count registered)</span>
+                    <button type="button" class="btn-link" @onclick="SessionService.ClearSession">Sign Out</button>
+                }
+                else
+                {
+                    <span>Guest Session</span>
+                }
+            </div>
+        </div>
+    </header>
+
+    <main class="container main-content">
+        @Body
+    </main>
+
+    <footer class="app-footer">
+        <div class="container">
+            <p>&copy; @DateTime.Now.Year EventEase &mdash; Blazor WebAssembly Event Management App</p>
+        </div>
+    </footer>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        SessionService.OnSessionChanged += HandleSessionChanged;
+    }
+
+    private void HandleSessionChanged() => StateHasChanged();
+
+    public void Dispose()
+    {
+        SessionService.OnSessionChanged -= HandleSessionChanged;
+    }
+}

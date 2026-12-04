@@ -1,0 +1,105 @@
+@inject EventService EventService
+@inject UserSessionService SessionService
+
+<article class="event-card">
+    <div class="event-card-header">
+        <span class="category-badge">@Event.Category</span>
+        @if (SessionService.HasRegisteredForEvent(Event.Id))
+        {
+            <span class="status-badge registered">Registered</span>
+        }
+        else
+        {
+            <span class="status-badge seats">@RemainingSeats seats left</span>
+        }
+    </div>
+
+    @if (_isEditing)
+    {
+        <div class="event-edit-form">
+            <label>
+                Event Name
+                <input type="text" @bind="Event.Name" @bind:event="oninput" class="form-input" placeholder="Event name" />
+            </label>
+            <label>
+                Date
+                <input type="date" @bind="Event.Date" class="form-input" />
+            </label>
+            <label>
+                Location
+                <input type="text" @bind="Event.Location" @bind:event="oninput" class="form-input" placeholder="Event location" />
+            </label>
+
+            @if (!string.IsNullOrEmpty(_validationError))
+            {
+                <p class="error-text">@_validationError</p>
+            }
+
+            <div class="card-actions">
+                <button type="button" class="btn btn-primary btn-sm" @onclick="SaveChanges">Save</button>
+                <button type="button" class="btn btn-outline btn-sm" @onclick="CancelEdit">Cancel</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <h3>@Event.Name</h3>
+        <p class="meta"><strong>Date:</strong> @Event.Date.ToString("MMMM dd, yyyy")</p>
+        <p class="meta"><strong>Location:</strong> @Event.Location</p>
+        <p class="description">@Event.Description</p>
+
+        <div class="card-actions">
+            <a class="btn btn-outline btn-sm" href="@($"/events/{Event.Id}")">Details</a>
+            <a class="btn btn-primary btn-sm" href="@($"/register/{Event.Id}")">Register</a>
+            <button type="button" class="btn btn-ghost btn-sm" @onclick="BeginEdit">Quick Edit</button>
+        </div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public EventItem Event { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<EventItem> EventChanged { get; set; }
+
+    private bool _isEditing;
+    private string _originalName = string.Empty;
+    private DateTime _originalDate;
+    private string _originalLocation = string.Empty;
+    private string _validationError = string.Empty;
+
+    private int RemainingSeats => Math.Max(0, Event.Capacity - EventService.GetRegisteredSeatCount(Event.Id));
+
+    private void BeginEdit()
+    {
+        _originalName = Event.Name;
+        _originalDate = Event.Date;
+        _originalLocation = Event.Location;
+        _validationError = string.Empty;
+        _isEditing = true;
+    }
+
+    private async Task SaveChanges()
+    {
+        if (string.IsNullOrWhiteSpace(Event.Name) || string.IsNullOrWhiteSpace(Event.Location))
+        {
+            _validationError = "Event name and location cannot be empty.";
+            return;
+        }
+
+        _validationError = string.Empty;
+        EventService.UpdateEvent(Event);
+        await EventChanged.InvokeAsync(Event);
+        _isEditing = false;
+    }
+
+    private void CancelEdit()
+    {
+        Event.Name = _originalName;
+        Event.Date = _originalDate;
+        Event.Location = _originalLocation;
+        _validationError = string.Empty;
+        _isEditing = false;
+    }
+}

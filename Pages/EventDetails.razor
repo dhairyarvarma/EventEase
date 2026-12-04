@@ -1,0 +1,74 @@
+@page "/events/{Id:int}"
+@inject EventService EventService
+@inject NavigationManager Navigation
+
+<PageTitle>Event Details - EventEase</PageTitle>
+
+@if (_event is null)
+{
+    <div class="not-found-card">
+        <h1>Event Not Found</h1>
+        <p>We could not find an event with ID <strong>@Id</strong>. It may have been removed or the URL is invalid.</p>
+        <a class="btn btn-primary" href="/events">Back to Events</a>
+    </div>
+}
+else
+{
+    <div class="details-card">
+        <span class="category-badge">@_event.Category</span>
+        <h1>@_event.Name</h1>
+        <p class="lead">@_event.Description</p>
+
+        <dl class="details-list">
+            <div>
+                <dt>Date &amp; Time</dt>
+                <dd>@_event.Date.ToString("dddd, MMMM dd, yyyy 'at' h:mm tt")</dd>
+            </div>
+            <div>
+                <dt>Location</dt>
+                <dd>@_event.Location</dd>
+            </div>
+            <div>
+                <dt>Seats Reserved</dt>
+                <dd>@_registeredSeats / @_event.Capacity</dd>
+            </div>
+            <div>
+                <dt>Checked In</dt>
+                <dd>@_checkedInSeats attendee(s)</dd>
+            </div>
+        </dl>
+
+        <div class="card-actions">
+            <button type="button" class="btn btn-primary" @onclick="GoToRegistration">Register for Event</button>
+            <a class="btn btn-outline" href="/attendance">View Attendance</a>
+            <a class="btn btn-ghost" href="/events">Back to Events</a>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private EventItem? _event;
+    private int _registeredSeats;
+    private int _checkedInSeats;
+
+    protected override void OnParametersSet()
+    {
+        _event = EventService.GetEventById(Id);
+        if (_event is not null)
+        {
+            _registeredSeats = EventService.GetRegisteredSeatCount(_event.Id);
+            _checkedInSeats = EventService.GetCheckedInCount(_event.Id);
+        }
+    }
+
+    private void GoToRegistration()
+    {
+        if (_event is not null)
+        {
+            Navigation.NavigateTo($"/register/{_event.Id}");
+        }
+    }
+}

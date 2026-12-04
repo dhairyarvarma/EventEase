@@ -1,0 +1,67 @@
+@page "/events"
+@implements IDisposable
+@inject EventService EventService
+
+<PageTitle>Events - EventEase</PageTitle>
+
+<div class="page-header">
+    <div>
+        <h1>Upcoming Events</h1>
+        <p class="subtitle">Browse events, filter by keyword, or click Quick Edit on any card to test two-way data binding.</p>
+    </div>
+    <input
+        type="search"
+        class="search-input"
+        placeholder="Search by name or location..."
+        @bind="_searchTerm"
+        @bind:event="oninput"
+        aria-label="Search events"
+    />
+</div>
+
+@if (!FilteredEvents.Any())
+{
+    <div class="empty-state">
+        <p>No events matched "<strong>@_searchTerm</strong>".</p>
+        <button type="button" class="btn btn-outline btn-sm" @onclick="ClearSearch">Reset Search</button>
+    </div>
+}
+else
+{
+    <div class="events-grid">
+        <Virtualize Items="@FilteredEvents" Context="ev">
+            <EventCard @key="ev.Id" Event="@ev" EventChanged="@HandleEventUpdated" />
+        </Virtualize>
+    </div>
+}
+
+@code {
+    private string _searchTerm = string.Empty;
+
+    private List<EventItem> FilteredEvents => EventService.GetEvents()
+        .Where(e =>
+            string.IsNullOrWhiteSpace(_searchTerm) ||
+            e.Name.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase) ||
+            e.Location.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase) ||
+            e.Category.Contains(_searchTerm, StringComparison.OrdinalIgnoreCase))
+        .ToList();
+
+    protected override void OnInitialized()
+    {
+        EventService.OnDataChanged += Refresh;
+    }
+
+    private void HandleEventUpdated(EventItem updated)
+    {
+        StateHasChanged();
+    }
+
+    private void ClearSearch() => _searchTerm = string.Empty;
+
+    private void Refresh() => StateHasChanged();
+
+    public void Dispose()
+    {
+        EventService.OnDataChanged -= Refresh;
+    }
+}
