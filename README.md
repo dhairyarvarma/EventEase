@@ -41,11 +41,13 @@ EventEase/
         └── app.css
 ```
 
-## How Microsoft Copilot Assisted in Each Development Step
+## Copilot reflection
 
-- **Step 1 — Foundational components:** Copilot helped scaffold the event model and reusable event card, including inline editing and two-way binding.
-- **Step 2 — Routing and performance:** Copilot helped refine parameterized routes, missing-event handling, list virtualization, and input validation.
-- **Step 3 — Advanced features:** Copilot helped implement registration validation, reactive session state, and the attendance tracker.
+Copilot supported the project across three development steps:
+
+- **Foundational components:** It helped scaffold the event model and reusable event card, including inline editing and two-way binding.
+- **Routing and performance:** It helped refine parameterized routes, missing-event handling, list virtualization, and input validation.
+- **Advanced features:** It helped implement registration validation, reactive session state, and the attendance tracker.
 
 ## Running Locally
 
